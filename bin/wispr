@@ -1,0 +1,27 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Wispr\Cli\Application;
+use Wispr\Container;
+use Wispr\Database\Connection;
+use Wispr\Database\Migrator;
+
+require dirname(__DIR__) . '/autoload.php';
+
+$root = dirname(__DIR__);
+
+// The console instantiates commands through the container. The migrator takes
+// a path, and the kernel refuses to invent scalar arguments, so the app
+// registers the two services its db:migrate command needs.
+if (!is_dir($root . '/var')) {
+    mkdir($root . '/var', 0o775, true);
+}
+
+$container = new Container();
+$db = Connection::sqlite($root . '/var/app.sqlite');
+$container->set($db);
+$container->set(new Migrator($db, $root . '/migrations'));
+
+exit(Application::main($root, $_SERVER['argv'] ?? [], $container));
